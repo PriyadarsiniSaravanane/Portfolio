@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Check, Copy, Github, Linkedin, Mail, Send, X } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
+import { sendContactEmail } from '../lib/emailjs';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [copied, setCopied] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,7 +42,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedEmail = senderEmail.trim();
@@ -57,12 +59,21 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
     }
 
     setErrorMsg('');
-    const subject = encodeURIComponent(`Portfolio Inquiry from ${trimmedName}`);
-    const body = encodeURIComponent(
-      `Name: ${trimmedName}\nEmail: ${trimmedEmail}\n\n${trimmedMessage}`,
-    );
-    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
-    setSubmitted(true);
+    setIsSending(true);
+    try {
+      await sendContactEmail({
+        name: trimmedName,
+        email: trimmedEmail,
+        message: trimmedMessage,
+      });
+      setSubmitted(true);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : 'The message could not be sent. Please try again.',
+      );
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleResetAndClose = () => {
@@ -140,10 +151,10 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
         {submitted ? (
           <div className="mt-6 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-5 text-center">
             <p className="font-display text-base font-semibold text-white">
-              Mail draft prepared
+              Message sent
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
-              Your email client has been opened with a pre-filled message to {PROFILE.email}. You can also reach out directly on LinkedIn or GitHub below.
+              Thanks for reaching out. Your message has been sent successfully. You can also connect on LinkedIn or GitHub below.
             </p>
             <button
               type="button"
@@ -231,9 +242,10 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
 
               <button
                 type="submit"
+                disabled={isSending}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold text-zinc-950 transition-transform duration-150 hover:bg-zinc-100 active:scale-[0.98]"
               >
-                <span>Open Mail Draft</span>
+                <span>{isSending ? 'Sending...' : 'Send Message'}</span>
                 <Send className="h-3.5 w-3.5 text-rose-600" />
               </button>
             </div>

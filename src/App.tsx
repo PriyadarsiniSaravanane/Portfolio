@@ -17,6 +17,7 @@ import { FrameScrollCanvas } from './components/FrameScrollCanvas';
 import { Navbar } from './components/Navbar';
 import { ProjectPreviewCard } from './components/ProjectPreviewCard';
 import { ResumeModal } from './components/ResumeModal';
+import { sendContactEmail } from './lib/emailjs';
 import {
   PIPELINE_PHASES,
   PROFILE,
@@ -40,6 +41,7 @@ export default function App() {
   const [contactMessage, setContactMessage] = useState('');
   const [formError, setFormError] = useState('');
   const [formSent, setFormSent] = useState(false);
+  const [isSendingContact, setIsSendingContact] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
 
   useEffect(() => {
@@ -98,23 +100,36 @@ export default function App() {
     }
   };
 
-  const handleInlineSubmit = (e: FormEvent) => {
+  const handleInlineSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+    const trimmedName = contactName.trim();
+    const trimmedEmail = contactEmail.trim();
+    const trimmedMessage = contactMessage.trim();
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       setFormError('Please fill in your name, email, and project/role details.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setFormError('Please enter a valid email address.');
       return;
     }
     setFormError('');
-    const subject = encodeURIComponent(`[${inquiryType}] Inquiry from ${contactName.trim()}`);
-    const body = encodeURIComponent(
-      `Name: ${contactName.trim()}\nEmail: ${contactEmail.trim()}\nType: ${inquiryType}\n\n${contactMessage.trim()}`,
-    );
-    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
-    setFormSent(true);
+    setIsSendingContact(true);
+    try {
+      await sendContactEmail({
+        name: trimmedName,
+        email: trimmedEmail,
+        inquiryType,
+        message: trimmedMessage,
+      });
+      setFormSent(true);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : 'The message could not be sent. Please try again.',
+      );
+    } finally {
+      setIsSendingContact(false);
+    }
   };
 
   const credentials = [
@@ -675,10 +690,10 @@ export default function App() {
               {formSent ? (
                 <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
                   <p className="font-display text-lg font-semibold text-white">
-                    Email draft opened
+                    Message sent
                   </p>
                   <p className="mt-2 text-xs text-zinc-300 sm:text-sm">
-                    Your mail client has been prepared to send directly to {PROFILE.email}.
+                    Thanks for reaching out. Your message has been sent successfully.
                   </p>
                   <button
                     type="button"
@@ -774,9 +789,10 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
                       type="submit"
+                      disabled={isSendingContact}
                       className="inline-flex items-center gap-2 rounded-full bg-white py-2 pl-4 pr-1.5 text-xs font-semibold text-zinc-950 hover:bg-zinc-100 transition-colors"
                     >
-                      <span>Send message</span>
+                      <span>{isSendingContact ? 'Sending...' : 'Send message'}</span>
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff4d1c] text-white">
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>

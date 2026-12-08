@@ -10,7 +10,7 @@ The experience is built around a scroll-driven portrait animation and presents s
 - **Project case studies:** Explore NeuronNook, Nexus-Lab, and RakshaYatra, including project summaries, technology stacks, repository links, and architecture details.
 - **Engineering pipeline:** Browse the work from data modeling and ML through APIs and deployment, with links to related projects.
 - **Experience and skills:** Review technical skills, internship experience, education, and certifications.
-- **Contact and resume views:** Open an in-page resume summary or prepare a message to the portfolio email address. Contact forms use a `mailto:` link and do not submit data to a server.
+- **Contact and resume views:** Open an in-page resume summary or send a message through EmailJS.
 - **Responsive interface:** Layouts adapt across screen sizes, with keyboard-accessible dialogs and reduced-motion support.
 
 ## Built with
@@ -35,6 +35,18 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Configure contact form
+
+Create an EmailJS service and email template, then set the following values in `.env` (copy `.env.example` as a starting point):
+
+```env
+VITE_EMAILJS_SERVICE_ID=your_emailjs_service_id
+VITE_EMAILJS_TEMPLATE_ID=your_emailjs_template_id
+VITE_EMAILJS_PUBLIC_KEY=your_emailjs_public_key
+```
+
+Configure the EmailJS template to use `from_name`, `from_email`, `reply_to`, `inquiry_type`, and `message`. The public key is intended for browser use; do not put private credentials in `VITE_` variables. Restart the dev server after changing `.env`.
 
 ### Available scripts
 
