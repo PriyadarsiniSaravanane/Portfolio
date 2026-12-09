@@ -5,7 +5,8 @@ const TOTAL_FRAMES = 94;
 function getFrameUrl(index: number): string {
   const clamped = Math.max(1, Math.min(TOTAL_FRAMES, index));
   const padded = String(clamped).padStart(4, '0');
-  return `/frames/frame_${padded}.webp`;
+  const suffix = clamped <= 7 ? '-enhanced' : '';
+  return `/frames/frame_${padded}${suffix}.webp`;
 }
 
 interface FrameScrollCanvasProps {
